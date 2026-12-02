@@ -1,0 +1,112 @@
+# CLAUDE.md — Atlas Masası (KPSS coğrafya/tarih okey oyunu)
+
+Bu dosya, projeyi devralan Claude oturumu için yazıldı. Önce bunu, sonra
+`GELISTIRICI_NOTLARI.md` ve `sunucu/README.md` dosyalarını oku.
+
+## Kullanıcıyla çalışma kuralları
+
+- **Kullanıcıya her zaman Türkçe yaz.** Kullanıcılar İngilizce bilmiyor.
+- **Play Console'a yükleme kullanıcının açık onayı olmadan yapılmaz.** APK/AAB
+  üretilir, teslim edilir; yükleme ve sürüm kodu kararı kullanıcınındır.
+- Şifre girilmez, hesap açılmaz; girişleri kullanıcı kendisi yapar.
+- Gizli değerler (imza şifreleri, sunucunun `GIZLI` anahtarı) dosyalara,
+  commit'lere ya da sohbete yazılmaz.
+- Kod tanımlayıcıları Türkçedir (`oyuncular`, `masayaGir`, `gecisReklamiGoster`…);
+  yeni kodda da bu düzeni koru.
+
+## Proje özeti
+
+- Flutter (Dart) Android oyunu, yatay ekran. Paket: `com.kpssoyun.kpss_tarih_cografya_oyunu`,
+  uygulama adı "Atlas Masası".
+- Okey mantığı: oyuncular soru cevaplayarak taş toplar; 10 doğru taşla
+  **ELİNİ AÇ** yapılır. Bilgisayara karşı (yerel) ve çevrimiçi (4 kişilik oda) modları var.
+- Dersler: Coğrafya, Tarih, Vatandaşlık, Güncel, Karma (`lib/ders_sorulari.dart`).
+
+## Dosya haritası
+
+| Dosya | İçerik |
+|---|---|
+| `lib/main.dart` (~14 bin satır) | Neredeyse her şey: lobi (`OkeyLobiEkrani`), yerel masa (`_SohbetTarziMasa`, `OkeyMasasiEkrani`), çevrimiçi masa (`_OnlineMasaTahtasi`), çevrimiçi istemci (`OnlineMasaServisi`), sonuç ekranları, harita çizimi. `part` olarak `ayarlar.dart` ve `ders_sorulari.dart`'ı içerir. |
+| `lib/ayarlar.dart` | Ses/titreşim/tema ayarları, `SesEfektleri`, `Renkler`, profil, `atlasJetonu` (jeton bakiyesi, shared_preferences'ta saklanır). |
+| `lib/ders_sorulari.dart` | Soru havuzları. |
+| `lib/ag_baglanti*.dart` | Çevrimiçi HTTP/WebSocket istemcisi (koşullu import: io / web). |
+| `lib/reklam*.dart` | AdMob reklamları (koşullu import: io / web; web'de reklam yok). |
+| `assets/` | `data/turkiye_iller.json` (81 il), `data/turkiye_fiziki.*` (fiziki harita), resimler, sesler. |
+| `sunucu/` | Çevrimiçi sunucu: Cloudflare Workers + Durable Objects (`sunucu/README.md`). |
+
+## Çevrimiçi sunucu
+
+- Canlı adres: `https://atlas-masasi.mmese1106.workers.dev` (istemcide
+  `OnlineMasaServisi._sunucu`; `--dart-define=ATLAS_SUNUCU=...` ile değişir).
+- Cloudflare hesabı mmese1106@gmail.com'a ait. Yayınlamak için o hesapla
+  `wrangler login` gerekir. `GIZLI` anahtarı yalnız Cloudflare'de durur.
+- Misafir oturumu `/oturum`; oda/salon değişiklikleri WebSocket ile anlık gelir.
+- Firebase'den Cloudflare'e taşındı; Firebase artık kullanılmıyor.
+
+## Yapılan değişiklikler (sondan başa)
+
+**2026-12-02 — GitHub'a taşıma**
+- Kod bu özel depoya yüklendi. İmza anahtarı (`android/upload-keystore.jks`,
+  `android/key.properties`), `local.properties`, `sunucu/.dev.vars`,
+  `google-services.json` bilerek depoda YOK (`.gitignore`'a eklendi).
+- `android/app/build.gradle.kts`: `key.properties` yoksa release derlemesi
+  debug anahtarıyla imzalanır (Play'e yüklenemez ama çalışır). `JAVA_HOME`
+  tanımlı değilse javac fork ayarı atlanır.
+
+**2026-11-20 — Reklamlar (AdMob, `google_mobile_ads` 9.2)**
+- AdMob uygulama kimliği `AndroidManifest.xml` içinde.
+- **Geçiş reklamı** (`gecisReklamiGoster`): yerel elde el bitince (~1,8 sn sonra),
+  çevrimiçi maç bitince (~2,2 sn sonra), masadan salona dönünce. İki reklam arası
+  en az 40 sn (`_enKisaAralik`); daha sık göstermek AdMob politikasına aykırı.
+- **Ödüllü reklam** (`odulluReklamGoster`): salonda jeton kutusunun yanındaki yeşil
+  "+500" düğmesi (`_ReklamIzleDugmesi`) ve jeton yetmeyince çıkan SnackBar'daki
+  "REKLAM İZLE" eylemi. Ödül `reklamJetonOdulu = 500`.
+- **Afiş reklamı** (`ReklamAfisi`): salon ekranının altında (`bottomNavigationBar`).
+  Masa ekranına konmadı (oyun alanını kapatır, politika ihlali olur).
+- Gerçek birim kimlikleri yalnız `kReleaseMode`'da kullanılır; debug/profile'da
+  Google'ın deneme birimleri çıkar (kendi tıklamalarımız geçersiz trafik sayılmasın).
+- Masa çerçevesindeki "SPONSOR ALANI • REKLAM" şeritleri (`_MasaCerceveReklamSeridi`)
+  yalnız çizimdir; gerçek reklam konamaz.
+- **Yapılmadı:** Play Console'da "Reklam içerir" beyanı ve Veri güvenliği formunda
+  reklam kimliği beyanı. Bir sonraki yayından önce yapılmalı.
+
+**2026-11-20 — Mobil veride çevrimiçi oyun açılmıyordu**
+- Belirti: Wi-Fi'de çalışıyor, hücresel veride çevrimiçi bağlanmıyor; adres
+  telefonun tarayıcısında açılıyor.
+- Bulgu: DNS sunucuları workers.dev adresi için farklı Cloudflare IP'leri
+  veriyor (188.114.96.x / 104.21.29.9, 172.67.171.59). 188.114.x bazı ağlarda reddediliyor.
+- Çözüm (`lib/ag_baglanti_io.dart`): normal bağlantı başarısız olursa adres
+  DoH ile (1.1.1.1, 8.8.8.8 …) çözülür, cevaplar + bilinen IP'ler birleştirilir,
+  IP'ye doğrudan bağlanılır (TLS SNI ve sertifika asıl alan adıyla). Çalışan
+  adres hatırlanır. Masaüstünde doğrulandı; **telefonda mobil veriyle henüz denenmedi.**
+- Kalıcı çözüm önerisi: sunucuya kendi alan adını bağlamak (workers.dev yerine).
+
+**2026-11-19 — Oyun içi düzenlemeler**
+- "ELİNİ AÇ" düğmesi haritanın ortasında, büyük ve nabız gibi atan `_ElAcDugmesi`
+  oldu (eski küçük düğme çevrimiçide başka katmanın altında kalıyordu).
+- El açılınca 10 taş masaya serilir (`_MasayaAcilanEl`), sonra "Açık" kutusuna
+  çekilir; çevrimiçi masaya da "Açık" kutusu eklendi.
+- Çevrimiçi kazanma kartında tüm oyuncuların sırası, doğru sayısı ve puanı
+  (`_PuanTablosu`). Yerel sonuç ekranı (`OkeySonucEkrani`) zaten gösteriyordu.
+- Çevrimiçi kazanma kartı gerçek maçta henüz görsel olarak denenmedi.
+
+**2026-11-04 — 1.1.3 (sürüm kodu 52) Play'e yüklendi**, Cloudflare sunucusuna geçiş,
+yeni mor/altın tema.
+
+**Daha önce:** gerçek 81 il haritası ve fiziki harita, ders/konu seçimi, profil,
+ses efektleri, açık/koyu tema, kalıcı jeton bakiyesi.
+
+## Derleme ve yayın
+
+- `flutter pub get`, `flutter run`. Sürüm `pubspec.yaml`'da: şu an `1.1.3+52`;
+  sıradaki yayın `1.1.4+53` olmalı (Play'de kullanılmış kodlar: 41, 44–46, 50, 51, 52).
+- AAB: `flutter build appbundle --release` (gerçek imza anahtarı `android/`'da olmalı).
+- Play Console: uygulama "Atlas Masası", kanal "Kapalı test - Alpha".
+- `flutter analyze lib` ~140 uyarı verir (eski, kullanılmayan kod); hata olmamalı.
+
+## Açık işler
+
+1. Mobil veri düzeltmesini telefonda hücresel veriyle dene.
+2. Reklamları telefonda dene (debug'da deneme reklamları çıkmalı).
+3. Play Console: "Reklam içerir" + Veri güvenliği (reklam kimliği) beyanları.
+4. 1.1.4+53 sürümünü hazırla; yüklemeyi kullanıcı onaylarsa yap.
