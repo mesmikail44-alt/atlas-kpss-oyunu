@@ -45,6 +45,27 @@ Bu dosya, projeyi devralan Claude oturumu için yazıldı. Önce bunu, sonra
 
 ## Yapılan değişiklikler (sondan başa)
 
+**2026-12-02 — Masa çevresine reklam + Play Console reklam beyanları**
+- Masa ekranında üst rayın sol yarısındaki "SPONSOR ALANI" yerine gerçek
+  AdMob afişi (320×50, birim `Banner_Masa` …/6652109535): `_MasaReklamYuvasi`
+  (`_OrtakMasaSahnesi` içinde, hem yerel hem çevrimiçi masada).
+  Reklam yüklenene kadar/yüklenemezse aynı yerde mor-altın "SPONSOR ALANI • REKLAM" panosu görünür.
+- Yer yalnız ekran genişliği ≥ 760 dp ise ayrılır (`MasaDuzeni.reklamVar`).
+  O zaman soru şeridi aşağı iner (`soruUst` 34→58 compact), üst oyuncu/süre
+  satırı reklamın sağına geçer. Dar ekranda masa eski düzeninde kalır.
+- Masa çerçevesindeki ince eğik "SPONSOR ALANI" şeritlerine (`_MasaCerceveReklamSeridi`)
+  gerçek reklam konamaz (AdMob en az 320×50 düz dikdörtgen ister, küçültme/döndürme yasak);
+  onlar süs olarak duruyor.
+- Web önizlemede (900×420 ve 800×360) yerleşim kontrol edildi; telefonda gerçek reklamla denenmedi.
+- Play Console (Uygulama içeriği) kaydedildi, **incelemeye gönderilmedi**:
+  Reklamlar = "Evet, reklam içeriyor"; Reklam kimliği = Evet, amaç "Reklam veya pazarlama";
+  Veri güvenliği'ne AdMob verileri eklendi (Yaklaşık konum, Uygulama işlemleri,
+  Kilitlenme günlükleri, Teşhisler, Cihaz veya diğer kimlikler — toplanıyor ve paylaşılıyor,
+  zorunlu, amaç: Analiz / Reklam veya pazarlama / Sahtekarlığı önleme).
+  Bu beyanlar reklamlı 1.1.4 sürümüyle birlikte Yayın özeti'nden incelemeye gönderilmeli.
+- AdMob tarafında kalan: uygulama Play'de yayında olduğu için AdMob'da "Uygulama
+  mağazasına bağla" yapılmalı; app-ads.txt için geliştirici web sitesi gerekir (yok).
+
 **2026-12-02 — GitHub'a taşıma**
 - Kod bu özel depoya yüklendi. İmza anahtarı (`android/upload-keystore.jks`,
   `android/key.properties`), `local.properties`, `sunucu/.dev.vars`,
@@ -108,5 +129,6 @@ ses efektleri, açık/koyu tema, kalıcı jeton bakiyesi.
 
 1. Mobil veri düzeltmesini telefonda hücresel veriyle dene.
 2. Reklamları telefonda dene (debug'da deneme reklamları çıkmalı).
-3. Play Console: "Reklam içerir" + Veri güvenliği (reklam kimliği) beyanları.
+3. Play Console beyanları kaydedildi; 1.1.4 ile birlikte incelemeye gönderilmeli.
 4. 1.1.4+53 sürümünü hazırla; yüklemeyi kullanıcı onaylarsa yap.
+5. Masa üstündeki afişi gerçek telefonda kontrol et (yerleşim, yanlış tıklama riski).

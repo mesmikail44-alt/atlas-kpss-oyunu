@@ -1244,7 +1244,10 @@ class MasaDuzeni {
     final y = boyut.height;
     final compact = y < 430 || g < 740;
     final yan = compact ? max(112.0, g * .14) : max(150.0, g * .15);
-    final soruUst = compact ? 34.0 : 54.0;
+    // Üst raydaki gerçek reklam şeridi (320×50) sığıyorsa soru onun altına iner.
+    final soruUst = reklamVar(boyut)
+        ? (compact ? 58.0 : 64.0)
+        : (compact ? 34.0 : 54.0);
     final soruYuk = compact ? 40.0 : 58.0;
     final altAlan = compact ? 92.0 : 132.0;
     final kutuYuk = compact ? 28.0 : 40.0;
@@ -1266,6 +1269,13 @@ class MasaDuzeni {
       ),
     );
   }
+
+  /// Masa üst rayının sol yarısına 320×50 afiş reklamı sığıyor mu? Dar
+  /// ekranlarda reklam yeri ayrılmaz, masa eski düzeniyle kalır.
+  static bool reklamVar(Size boyut) => boyut.width >= 760;
+
+  /// Reklam yuvasının soldan uzaklığı (menü düğmesiyle arasında boşluk kalır).
+  static double reklamSol(bool compact) => compact ? 58 : 78;
 
   const MasaDuzeni._({
     required this.compact,
@@ -3205,7 +3215,7 @@ class _OkeyOyunuKabuguState extends State<OkeyOyunuKabugu> {
             ),
           ),
         );
-      unawaited(gecisReklamiGoster());
+        unawaited(gecisReklamiGoster());
       } catch (error) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
@@ -4050,8 +4060,11 @@ class _ReklamIzleDugmesi extends StatelessWidget {
             child: const Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.ondemand_video_rounded,
-                    size: 18, color: Colors.white),
+                Icon(
+                  Icons.ondemand_video_rounded,
+                  size: 18,
+                  color: Colors.white,
+                ),
                 SizedBox(width: 5),
                 Text(
                   '+$reklamJetonOdulu',
@@ -6858,7 +6871,10 @@ class OnlineMasaServisi {
     await baslat();
     final cevap = await _guvenliOku(
       () => _yetkiliIstek(
-        () => agIstemcisi.get(Uri.parse('$_sunucu/oda/$odaId'), headers: _basliklar),
+        () => agIstemcisi.get(
+          Uri.parse('$_sunucu/oda/$odaId'),
+          headers: _basliklar,
+        ),
       ),
     );
     if (cevap.statusCode == 404) return null;
@@ -6901,7 +6917,10 @@ class OnlineMasaServisi {
 
   static Future<void> _sil(String odaId) async {
     final cevap = await _yetkiliIstek(
-      () => agIstemcisi.delete(Uri.parse('$_sunucu/oda/$odaId'), headers: _basliklar),
+      () => agIstemcisi.delete(
+        Uri.parse('$_sunucu/oda/$odaId'),
+        headers: _basliklar,
+      ),
     );
     if (cevap.statusCode != 200 &&
         cevap.statusCode != 204 &&
@@ -10308,6 +10327,7 @@ class _OrtakMasaSahnesi extends StatelessWidget {
     builder: (context, sinirlar) {
       final genislik = sinirlar.maxWidth;
       final yukseklik = sinirlar.maxHeight;
+      final reklam = MasaDuzeni.reklamVar(Size(genislik, yukseklik));
       return Stack(
         clipBehavior: Clip.none,
         children: [
@@ -10333,36 +10353,45 @@ class _OrtakMasaSahnesi extends StatelessWidget {
             right: compact ? 12 : 26,
             child: _MasadanCikDugmesi(compact: compact, onTap: onCikis),
           ),
+          if (reklam)
+            Positioned(
+              top: compact ? 3 : 6,
+              left: MasaDuzeni.reklamSol(compact),
+              child: const _MasaReklamYuvasi(),
+            ),
           Positioned(
             top: compact ? 3 : 6,
-            left: 0,
-            right: 0,
+            left: reklam ? MasaDuzeni.reklamSol(compact) + 320 + 10 : 0,
+            right: reklam ? (compact ? 104 : 140) : 0,
             child: Center(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(
-                    height: compact ? 20 : 28,
-                    child: FittedBox(child: sureCubugu),
-                  ),
-                  SizedBox(width: compact ? 8 : 12),
-                  _MasaUstOyuncu(
-                    oyuncu: oyuncular[2],
-                    aktif: aktifKoltuk == 2,
-                    compact: compact,
-                  ),
-                  SizedBox(width: compact ? 8 : 12),
-                  SizedBox(
-                    height: compact ? 22 : 32,
-                    child: FittedBox(
-                      child: _RakipSponsorIstakasi(
-                        oyuncu: oyuncular[2],
-                        aktif: aktifKoltuk == 2,
-                        compact: compact,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      height: compact ? 20 : 28,
+                      child: FittedBox(child: sureCubugu),
+                    ),
+                    SizedBox(width: compact ? 8 : 12),
+                    _MasaUstOyuncu(
+                      oyuncu: oyuncular[2],
+                      aktif: aktifKoltuk == 2,
+                      compact: compact,
+                    ),
+                    SizedBox(width: compact ? 8 : 12),
+                    SizedBox(
+                      height: compact ? 22 : 32,
+                      child: FittedBox(
+                        child: _RakipSponsorIstakasi(
+                          oyuncu: oyuncular[2],
+                          aktif: aktifKoltuk == 2,
+                          compact: compact,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -10789,6 +10818,60 @@ class _OkeySalonCizici extends CustomPainter {
 
 /// Masanın dış ahşap çerçevesinde dolaşan, ileride gerçek kampanya verisiyle
 /// değiştirilebilecek sponsor şeridi.
+/// Masanın üst rayındaki "SPONSOR ALANI": gerçek AdMob afişi (320×50) burada
+/// gösterilir. Reklam yüklenene kadar ya da yüklenemezse rayla aynı renkte
+/// sponsor panosu görünür; masa düzeni boşluk bırakmış görünmez.
+class _MasaReklamYuvasi extends StatelessWidget {
+  const _MasaReklamYuvasi();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 320,
+      height: 50,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [
+                    Color(0xff7849d1),
+                    Color(0xff341c71),
+                    Color(0xff6631cb),
+                  ],
+                  stops: [0, .52, 1],
+                ),
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: const Color(0xffffcf71), width: 1.2),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x99000000),
+                    blurRadius: 6,
+                    offset: Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: const Center(
+                child: Text(
+                  'SPONSOR ALANI  •  REKLAM',
+                  style: TextStyle(
+                    color: Color(0xffffe7ad),
+                    fontSize: 10,
+                    letterSpacing: .6,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const Center(child: ReklamAfisi()),
+        ],
+      ),
+    );
+  }
+}
+
 class _MasaCerceveReklamSeridi extends StatefulWidget {
   const _MasaCerceveReklamSeridi({required this.compact});
 
