@@ -1,0 +1,18 @@
+{
+  // Atlas Masası çevrimiçi sunucusu. mesmikail44@gmail.com Cloudflare hesabına
+  // ayrı bir wrangler oturumuyla yayınlanır (bkz. README.md).
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "atlas-masasi",
+  "main": "src/index.js",
+  "compatibility_date": "2025-10-01",
+  "workers_dev": true,
+  "durable_objects": {
+    "bindings": [
+      { "name": "ODA", "class_name": "Oda" },
+      { "name": "SALON", "class_name": "Salon" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Oda", "Salon"] }
+  ]
+}
