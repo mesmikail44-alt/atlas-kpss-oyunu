@@ -1246,7 +1246,7 @@ class MasaDuzeni {
     final yan = compact ? max(112.0, g * .14) : max(150.0, g * .15);
     // Üst raydaki gerçek reklam şeridi (320×50) sığıyorsa soru onun altına iner.
     final soruUst = reklamVar(boyut)
-        ? (compact ? 58.0 : 64.0)
+        ? (compact ? 62.0 : 68.0)
         : (compact ? 34.0 : 54.0);
     final soruYuk = compact ? 40.0 : 58.0;
     final altAlan = compact ? 92.0 : 132.0;
@@ -1270,12 +1270,9 @@ class MasaDuzeni {
     );
   }
 
-  /// Masa üst rayının sol yarısına 320×50 afiş reklamı sığıyor mu? Dar
+  /// Masa üst rayının ortasına 320×50 afiş reklamı sığıyor mu? Dar
   /// ekranlarda reklam yeri ayrılmaz, masa eski düzeniyle kalır.
   static bool reklamVar(Size boyut) => boyut.width >= 760;
-
-  /// Reklam yuvasının soldan uzaklığı (menü düğmesiyle arasında boşluk kalır).
-  static double reklamSol(bool compact) => compact ? 58 : 78;
 
   const MasaDuzeni._({
     required this.compact,
@@ -10353,19 +10350,71 @@ class _OrtakMasaSahnesi extends StatelessWidget {
             right: compact ? 12 : 26,
             child: _MasadanCikDugmesi(compact: compact, onTap: onCikis),
           ),
-          if (reklam)
+          if (reklam) ...[
+            // Kalınlaştırılmış üst rayın tam ortasında gerçek reklam; kayan
+            // sponsor yazısı iki yanında devam eder.
             Positioned(
-              top: compact ? 3 : 6,
-              left: MasaDuzeni.reklamSol(compact),
+              top: compact ? 1 : 3,
+              left: genislik / 2 - _MasaReklamYuvasi.genislik / 2,
               child: const _MasaReklamYuvasi(),
             ),
-          Positioned(
-            top: compact ? 3 : 6,
-            left: reklam ? MasaDuzeni.reklamSol(compact) + 320 + 10 : 0,
-            right: reklam ? (compact ? 104 : 140) : 0,
-            child: Center(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
+            // Süre ve üst rakip reklamın solunda.
+            Positioned(
+              top: compact ? 1 : 3,
+              height: _MasaReklamYuvasi.yukseklik,
+              left: compact ? 52 : 70,
+              right: genislik / 2 + _MasaReklamYuvasi.genislik / 2 + 8,
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        height: compact ? 20 : 28,
+                        child: FittedBox(child: sureCubugu),
+                      ),
+                      SizedBox(width: compact ? 8 : 12),
+                      _MasaUstOyuncu(
+                        oyuncu: oyuncular[2],
+                        aktif: aktifKoltuk == 2,
+                        compact: compact,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            // Üst rakibin ıstakası reklamın sağında.
+            Positioned(
+              top: compact ? 1 : 3,
+              height: _MasaReklamYuvasi.yukseklik,
+              left: genislik / 2 + _MasaReklamYuvasi.genislik / 2 + 8,
+              right: compact ? 104 : 140,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: SizedBox(
+                    height: compact ? 22 : 32,
+                    child: FittedBox(
+                      child: _RakipSponsorIstakasi(
+                        oyuncu: oyuncular[2],
+                        aktif: aktifKoltuk == 2,
+                        compact: compact,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ] else
+            Positioned(
+              top: compact ? 3 : 6,
+              left: 0,
+              right: 0,
+              child: Center(
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -10394,7 +10443,6 @@ class _OrtakMasaSahnesi extends StatelessWidget {
                 ),
               ),
             ),
-          ),
           Positioned(
             left: compact ? 5 : 13,
             top: yukseklik * .2,
@@ -10824,49 +10872,59 @@ class _OkeySalonCizici extends CustomPainter {
 class _MasaReklamYuvasi extends StatelessWidget {
   const _MasaReklamYuvasi();
 
+  /// Reklam (320×50) + çevresindeki ray kalınlığı.
+  static const double genislik = 336;
+  static const double yukseklik = 58;
+
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 320,
-      height: 50,
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [
-                    Color(0xff7849d1),
-                    Color(0xff341c71),
-                    Color(0xff6631cb),
-                  ],
-                  stops: [0, .52, 1],
-                ),
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: const Color(0xffffcf71), width: 1.2),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x99000000),
-                    blurRadius: 6,
-                    offset: Offset(0, 2),
+      width: genislik,
+      height: yukseklik,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xff8759d6), Color(0xff401c8d), Color(0xff261553)],
+            stops: [0, .48, 1],
+          ),
+          borderRadius: const BorderRadius.vertical(
+            bottom: Radius.circular(10),
+            top: Radius.circular(4),
+          ),
+          border: Border.all(color: const Color(0xffffd47b), width: 1.6),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x99000000),
+              blurRadius: 7,
+              offset: Offset(0, 3),
+            ),
+          ],
+        ),
+        child: const Center(
+          child: SizedBox(
+            width: 320,
+            height: 50,
+            child: Stack(
+              children: [
+                // Reklam yüklenene kadar ya da yüklenemezse görünen yazı.
+                Center(
+                  child: Text(
+                    'SPONSOR ALANI  •  REKLAM',
+                    style: TextStyle(
+                      color: Color(0xffffdd83),
+                      fontSize: 11,
+                      letterSpacing: .6,
+                      fontWeight: FontWeight.w900,
+                    ),
                   ),
-                ],
-              ),
-              child: const Center(
-                child: Text(
-                  'SPONSOR ALANI  •  REKLAM',
-                  style: TextStyle(
-                    color: Color(0xffffe7ad),
-                    fontSize: 10,
-                    letterSpacing: .6,
-                    fontWeight: FontWeight.w900,
-                  ),
                 ),
-              ),
+                Center(child: ReklamAfisi()),
+              ],
             ),
           ),
-          const Center(child: ReklamAfisi()),
-        ],
+        ),
       ),
     );
   }

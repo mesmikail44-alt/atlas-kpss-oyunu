@@ -46,13 +46,13 @@ Bu dosya, projeyi devralan Claude oturumu için yazıldı. Önce bunu, sonra
 ## Yapılan değişiklikler (sondan başa)
 
 **2026-12-02 — Masa çevresine reklam + Play Console reklam beyanları**
-- Masa ekranında üst rayın sol yarısındaki "SPONSOR ALANI" yerine gerçek
-  AdMob afişi (320×50, birim `Banner_Masa` …/6652109535): `_MasaReklamYuvasi`
-  (`_OrtakMasaSahnesi` içinde, hem yerel hem çevrimiçi masada).
-  Reklam yüklenene kadar/yüklenemezse aynı yerde mor-altın "SPONSOR ALANI • REKLAM" panosu görünür.
-- Yer yalnız ekran genişliği ≥ 760 dp ise ayrılır (`MasaDuzeni.reklamVar`).
-  O zaman soru şeridi aşağı iner (`soruUst` 34→58 compact), üst oyuncu/süre
-  satırı reklamın sağına geçer. Dar ekranda masa eski düzeninde kalır.
+- Masa ekranında üst ray ortada kalınlaştırıldı (336×58 pano, `_MasaReklamYuvasi`) ve içine gerçek
+  AdMob afişi (320×50, birim `Banner_Masa` …/6652109535) kondu; kayan "SPONSOR ALANI" yazısı
+  iki yanında sürer. `_OrtakMasaSahnesi` içinde, hem yerel hem çevrimiçi masada.
+  Reklam yüklenene kadar/yüklenemezse panoda "SPONSOR ALANI • REKLAM" yazısı görünür.
+- Yer yalnız ekran genişliği ≥ 760 dp ise ayrılır (`MasaDuzeni.reklamVar`). O zaman soru
+  şeridi aşağı iner (`soruUst` 34→62 compact), süre + üst rakip panonun soluna, üst rakibin
+  ıstakası sağına geçer (FittedBox ile küçülür). Dar ekranda masa eski düzeninde kalır.
 - Masa çerçevesindeki ince eğik "SPONSOR ALANI" şeritlerine (`_MasaCerceveReklamSeridi`)
   gerçek reklam konamaz (AdMob en az 320×50 düz dikdörtgen ister, küçültme/döndürme yasak);
   onlar süs olarak duruyor.
