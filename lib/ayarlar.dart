@@ -473,6 +473,26 @@ class AyarlarPenceresi extends StatelessWidget {
                   },
                 ),
               ),
+              // AB/İngiltere'deki oyuncular reklam onayını buradan değiştirir
+              // (Google onay kuralı). Gerekmeyen yerlerde görünmez.
+              FutureBuilder<bool>(
+                future: gizlilikSecenekleriGerekli(),
+                builder: (context, durum) => durum.data == true
+                    ? Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: r.yazi,
+                            side: BorderSide(color: r.kenar),
+                          ),
+                          icon: const Icon(Icons.privacy_tip_rounded),
+                          label: const Text('Reklam gizlilik seçenekleri'),
+                          onPressed: () =>
+                              unawaited(gizlilikSecenekleriniGoster()),
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+              ),
             ],
           ),
         ),

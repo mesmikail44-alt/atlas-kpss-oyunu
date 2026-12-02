@@ -54,6 +54,20 @@ async function belirteciDogrula(belirtec, gizli) {
 export default {
   async fetch(istek, env) {
     if (istek.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+    // AdMob uygulama doğrulaması: Play'deki "Web sitesi" bu sunucunun adresidir.
+    const yol = new URL(istek.url).pathname;
+    if (yol === '/app-ads.txt') {
+      return new Response('google.com, pub-5399041518311094, DIRECT, f08c47fec0942fa0\n', {
+        headers: { 'content-type': 'text/plain; charset=utf-8' },
+      });
+    }
+    if (yol === '/' && istek.method === 'GET') {
+      return new Response(
+        '<!doctype html><meta charset="utf-8"><title>Atlas Masası</title>' +
+          '<h1>Atlas Masası</h1><p>KPSS Tarih ve Coğrafya okey oyunu.</p>',
+        { headers: { 'content-type': 'text/html; charset=utf-8' } },
+      );
+    }
     if (!env.GIZLI) return hata(500, 'Sunucu anahtarı ayarlı değil.');
     const url = new URL(istek.url);
     const parca = url.pathname.split('/').filter(Boolean);

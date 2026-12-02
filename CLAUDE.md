@@ -45,6 +45,28 @@ Bu dosya, projeyi devralan Claude oturumu için yazıldı. Önce bunu, sonra
 
 ## Yapılan değişiklikler (sondan başa)
 
+**2026-12-02 — 1.1.6 (sürüm kodu 55): masa çerçevesine gerçek afiş, sık geçiş reklamı, AB onayı**
+- Üst raydaki ayrı reklam kutusu (`_MasaReklamYuvasi`) kaldırıldı. Masanın üst rayı dışa
+  (ekranın tepesine) doğru kalınlaştırıldı ve gerçek AdMob afişi rayın içine sabit oturuyor.
+  Rayın ölçüsü tek yerde: `masaUstRayi(Size)` (main.dart, `MasaDuzeni`'nin üstünde). Bütün
+  çerçeve/keçe çizicileri (`_OkeySalonCizici`, `_MasaIsikCizici`, `_MasaCerceveReklamCizici`,
+  `_KeceKesici`) bu değeri kullanır, sabit `.035/.118` yazılmamalı.
+- Afiş boyu ekrana göre: `MasaDuzeni.afisBoyutu` → <760 dp genişlikte yok, normalde 320×50,
+  ≥1050 dp 468×60, ≥1200×600 dp 728×90. `ReklamAfisi(boyut: ...)`.
+- Yan raylardaki kayan yazı artık "ATLAS MASASI • KPSS" (süs). **Gerçek reklam kaydırılamaz,
+  döndürülemez (dikey yan şeride konamaz), üstüne efekt çizilemez — AdMob politikası.**
+  Kullanıcı "kayan reklam" istedi; bu yüzden yapılmadı.
+- Geçiş reklamı aralığı 40 sn → 30 sn; bilgisayarla masaya otururken de gösteriliyor
+  (giriş/çıkış, el sonu, maç sonu = doğal duraklar). Oyun sırasında, soru arasında gösterme.
+- Google UMP onayı (AB/İngiltere GDPR): `reklamlariBaslat()` önce onay bilgisini günceller,
+  gerekirse formu gösterir, reklamları yalnız `canRequestAds()` ise başlatır. Ayarlar'da
+  gerekiyorsa "Reklam gizlilik seçenekleri" düğmesi çıkar. Formun metni AdMob panelinde
+  "Gizlilik ve mesajlaşma → GDPR" altında oluşturulmalı (yoksa AB'de reklam çıkmaz).
+- Telefonda release denemesi: `--dart-define=DENEME_REKLAM=true` ile Google deneme
+  birimleri kullanılır (kendi gerçek reklamımıza gösterim/tıklama düşmesin).
+- AdMob hesabı (mesmikail44) panelde "Hesabınız onaylanmadı — program politikalarını
+  kabul edin" diyor; bu kabul edilip onaylanmadan gerçek reklam gelmez.
+
 **2026-12-02 — 1.1.5 (sürüm kodu 54): açılışta çökme düzeltmesi + otomatik güncelleme**
 - 1.1.4 Play'den güncellenince açılır açılmaz kapanıyordu. Telefonun logcat'i:
   `Unable to get provider androidx.startup.InitializationProvider` →
@@ -140,8 +162,9 @@ ses efektleri, açık/koyu tema, kalıcı jeton bakiyesi.
 
 ## Derleme ve yayın
 
-- `flutter pub get`, `flutter run`. Sürüm `pubspec.yaml`'da: şu an `1.1.5+54`;
-  sıradaki yayın `1.1.6+55` olmalı (Play'de kullanılmış kodlar: 41, 44–46, 50–54).
+- `flutter pub get`, `flutter run`. Sürüm `pubspec.yaml`'da: şu an `1.1.6+55`;
+  sıradaki yayın `1.1.7+56` olmalı (Play'de kullanılmış kodlar: 41, 44–46, 50–54; 55 Play'e
+  yüklenince ekle).
 - AAB: `flutter build appbundle --release` (gerçek imza anahtarı `android/`'da olmalı).
 - Play Console: uygulama "Atlas Masası", yayın kanalı "Üretim" (1.1.4 ile).
 - `flutter analyze lib` ~140 uyarı verir (eski, kullanılmayan kod); hata olmamalı.
@@ -150,6 +173,7 @@ ses efektleri, açık/koyu tema, kalıcı jeton bakiyesi.
 
 1. Mobil veri düzeltmesini telefonda hücresel veriyle dene.
 2. Reklamları telefonda dene (debug'da deneme reklamları çıkmalı).
-3. 1.1.4 incelemesinin sonucunu Play Console'da takip et.
+3. AdMob hesabının onayını tamamla (politikaları kabul + yeniden gönder) — kullanıcı onayı gerekir.
 4. AdMob panelinde uygulamayı Play mağazasına bağla ("Uygulama mağazasına bağla").
-5. Masa üstündeki afişi gerçek telefonda kontrol et (yerleşim, yanlış tıklama riski).
+5. AdMob "Gizlilik ve mesajlaşma"da GDPR mesajı oluştur.
+6. Masa üst rayındaki afişi gerçek telefonda kontrol et (yerleşim, yanlış tıklama riski).

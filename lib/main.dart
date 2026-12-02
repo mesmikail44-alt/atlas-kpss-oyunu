@@ -1240,6 +1240,21 @@ class TurkiyeHaritasi {
   }
 }
 
+/// Masa çerçevesinin üst rayı, ekran yüksekliğine oranla: `dis` rayın dış
+/// (üst) kenarı, `ic` keçenin başladığı iç kenar. Gerçek afiş reklamı
+/// sığan ekranlarda ray dışa, ekranın tepesine doğru genişletilir ve afiş
+/// rayın içine sabit oturur. AdMob kuralları gereği gerçek reklam kaydırılmaz,
+/// döndürülmez ve üstüne efekt çizilmez; yan raylardaki kayan yazı süstür.
+({double dis, double ic}) masaUstRayi(Size boyut) {
+  final afis = MasaDuzeni.afisBoyutu(boyut);
+  if (afis == null || boyut.height <= 0) return (dis: .035, ic: .118);
+  final icPx = max(
+    boyut.height * .118,
+    MasaDuzeni.afisUst + afis.height + 6,
+  );
+  return (dis: 1 / boyut.height, ic: icPx / boyut.height);
+}
+
 /// Masanın orta alanı: üstte soru şeridi, ortada harita, altta cevap
 /// bırakma kutusu (doğru cevap taşlarının hemen üstünde). Harita üstünde
 /// soru ya da kutu kalmaz. Masa çizimi, efektler ve iki oyun modu aynı
@@ -1250,9 +1265,10 @@ class MasaDuzeni {
     final y = boyut.height;
     final compact = y < 430 || g < 740;
     final yan = compact ? max(112.0, g * .14) : max(150.0, g * .15);
-    // Üst raydaki gerçek reklam şeridi (320×50) sığıyorsa soru onun altına iner.
-    final soruUst = reklamVar(boyut)
-        ? (compact ? 62.0 : 68.0)
+    // Üst raya gerçek afiş reklamı yerleşiyorsa ray kalınlaşır; soru keçenin
+    // başladığı yerin hemen altına iner.
+    final soruUst = afisBoyutu(boyut) != null
+        ? y * masaUstRayi(boyut).ic + (compact ? 3.0 : 6.0)
         : (compact ? 34.0 : 54.0);
     final soruYuk = compact ? 40.0 : 58.0;
     final altAlan = compact ? 92.0 : 132.0;
@@ -1276,9 +1292,18 @@ class MasaDuzeni {
     );
   }
 
-  /// Masa üst rayının ortasına 320×50 afiş reklamı sığıyor mu? Dar
-  /// ekranlarda reklam yeri ayrılmaz, masa eski düzeniyle kalır.
-  static bool reklamVar(Size boyut) => boyut.width >= 760;
+  /// Masa üst rayına yerleşecek gerçek AdMob afişinin boyutu (dp). Dar
+  /// ekranlarda `null`: reklam yeri ayrılmaz, masa eski düzeniyle kalır.
+  /// Geniş ekranlarda daha büyük standart boylar kullanılır (468×60, 728×90).
+  static Size? afisBoyutu(Size boyut) {
+    if (boyut.width < 760) return null;
+    if (boyut.width >= 1200 && boyut.height >= 600) return const Size(728, 90);
+    if (boyut.width >= 1050) return const Size(468, 60);
+    return const Size(320, 50);
+  }
+
+  /// Afişin ekran tepesinden uzaklığı.
+  static const double afisUst = 4;
 
   const MasaDuzeni._({
     required this.compact,
@@ -3227,6 +3252,10 @@ class _OkeyOyunuKabuguState extends State<OkeyOyunuKabugu> {
       }
       return;
     }
+    // Masaya oturmadan önce (doğal geçiş anı) geçiş reklamı; en az 30 sn
+    // aralık kuralı reklam_io.dart içinde korunur.
+    await gecisReklamiGoster();
+    if (!mounted || !context.mounted) return;
     _jeton.value -= masa.giris;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -10330,7 +10359,12 @@ class _OrtakMasaSahnesi extends StatelessWidget {
     builder: (context, sinirlar) {
       final genislik = sinirlar.maxWidth;
       final yukseklik = sinirlar.maxHeight;
-      final reklam = MasaDuzeni.reklamVar(Size(genislik, yukseklik));
+      final afis = MasaDuzeni.afisBoyutu(Size(genislik, yukseklik));
+      // Üst rayın iç yüksekliği: süre, üst rakip ve ıstaka bu bandın içinde.
+      final rayYuk = afis == null
+          ? 0.0
+          : yukseklik * masaUstRayi(Size(genislik, yukseklik)).ic - 2;
+      final yarim = afis == null ? 0.0 : afis.width / 2 + 10;
       return Stack(
         clipBehavior: Clip.none,
         children: [
@@ -10356,20 +10390,23 @@ class _OrtakMasaSahnesi extends StatelessWidget {
             right: compact ? 12 : 26,
             child: _MasadanCikDugmesi(compact: compact, onTap: onCikis),
           ),
-          if (reklam) ...[
-            // Kalınlaştırılmış üst rayın tam ortasında gerçek reklam; kayan
-            // sponsor yazısı iki yanında devam eder.
+          if (afis != null) ...[
+            // Dışa doğru kalınlaştırılmış üst rayın tam ortasında gerçek
+            // AdMob afişi. Ayrı kutu yok; afiş rayın içine sabit oturur.
+            // Yüklenene kadar rayın kendi süs yazısı görünür.
             Positioned(
-              top: compact ? 1 : 3,
-              left: genislik / 2 - _MasaReklamYuvasi.genislik / 2,
-              child: const _MasaReklamYuvasi(),
+              top: MasaDuzeni.afisUst,
+              left: genislik / 2 - afis.width / 2,
+              width: afis.width,
+              height: afis.height,
+              child: ReklamAfisi(boyut: afis),
             ),
             // Süre ve üst rakip reklamın solunda.
             Positioned(
-              top: compact ? 1 : 3,
-              height: _MasaReklamYuvasi.yukseklik,
+              top: 0,
+              height: rayYuk,
               left: compact ? 52 : 70,
-              right: genislik / 2 + _MasaReklamYuvasi.genislik / 2 + 8,
+              right: genislik / 2 + yarim,
               child: Align(
                 alignment: Alignment.centerRight,
                 child: FittedBox(
@@ -10394,9 +10431,9 @@ class _OrtakMasaSahnesi extends StatelessWidget {
             ),
             // Üst rakibin ıstakası reklamın sağında.
             Positioned(
-              top: compact ? 1 : 3,
-              height: _MasaReklamYuvasi.yukseklik,
-              left: genislik / 2 + _MasaReklamYuvasi.genislik / 2 + 8,
+              top: 0,
+              height: rayYuk,
+              left: genislik / 2 + yarim,
               right: compact ? 104 : 140,
               child: Align(
                 alignment: Alignment.centerLeft,
@@ -10538,15 +10575,16 @@ class _MasaIsikCizici extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final t = zaman.value;
     final g = size.width, y = size.height;
+    final ray = masaUstRayi(size);
     final kece = Path()
-      ..moveTo(g * .155, y * .118)
-      ..lineTo(g * .845, y * .118)
+      ..moveTo(g * .155, y * ray.ic)
+      ..lineTo(g * .845, y * ray.ic)
       ..lineTo(g * .905, y * .855)
       ..lineTo(g * .095, y * .855)
       ..close();
     final dis = Path()
-      ..moveTo(g * .105, y * .035)
-      ..lineTo(g * .895, y * .035)
+      ..moveTo(g * .105, y * ray.dis)
+      ..lineTo(g * .895, y * ray.dis)
       ..lineTo(g * .975, y * .952)
       ..lineTo(g * .025, y * .952)
       ..close();
@@ -10636,6 +10674,7 @@ class _OkeySalonCizici extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final oda = Rect.fromLTWH(0, 0, size.width, size.height);
+    final ray = masaUstRayi(size);
     canvas.drawRect(
       oda,
       Paint()
@@ -10685,8 +10724,8 @@ class _OkeySalonCizici extends CustomPainter {
         ).createShader(altAhsap),
     );
     final dis = Path()
-      ..moveTo(size.width * .105, size.height * .035)
-      ..lineTo(size.width * .895, size.height * .035)
+      ..moveTo(size.width * .105, size.height * ray.dis)
+      ..lineTo(size.width * .895, size.height * ray.dis)
       ..lineTo(size.width * .975, size.height * .952)
       ..lineTo(size.width * .025, size.height * .952)
       ..close();
@@ -10718,20 +10757,20 @@ class _OkeySalonCizici extends CustomPainter {
     // Keçenin çevresindeki dört ayrı yüzey, masayı tek parça düz bir
     // trapez olmaktan çıkarıp yükseltilmiş gerçek ahşap raylara dönüştürür.
     final ustRay = Path()
-      ..moveTo(size.width * .105, size.height * .035)
-      ..lineTo(size.width * .895, size.height * .035)
-      ..lineTo(size.width * .845, size.height * .118)
-      ..lineTo(size.width * .155, size.height * .118)
+      ..moveTo(size.width * .105, size.height * ray.dis)
+      ..lineTo(size.width * .895, size.height * ray.dis)
+      ..lineTo(size.width * .845, size.height * ray.ic)
+      ..lineTo(size.width * .155, size.height * ray.ic)
       ..close();
     final solRay = Path()
-      ..moveTo(size.width * .105, size.height * .035)
-      ..lineTo(size.width * .155, size.height * .118)
+      ..moveTo(size.width * .105, size.height * ray.dis)
+      ..lineTo(size.width * .155, size.height * ray.ic)
       ..lineTo(size.width * .095, size.height * .855)
       ..lineTo(size.width * .025, size.height * .952)
       ..close();
     final sagRay = Path()
-      ..moveTo(size.width * .895, size.height * .035)
-      ..lineTo(size.width * .845, size.height * .118)
+      ..moveTo(size.width * .895, size.height * ray.dis)
+      ..lineTo(size.width * .845, size.height * ray.ic)
       ..lineTo(size.width * .905, size.height * .855)
       ..lineTo(size.width * .975, size.height * .952)
       ..close();
@@ -10761,8 +10800,8 @@ class _OkeySalonCizici extends CustomPainter {
     canvas.drawPath(altRay, rayKenar);
 
     final kece = Path()
-      ..moveTo(size.width * .155, size.height * .118)
-      ..lineTo(size.width * .845, size.height * .118)
+      ..moveTo(size.width * .155, size.height * ray.ic)
+      ..lineTo(size.width * .845, size.height * ray.ic)
       ..lineTo(size.width * .905, size.height * .855)
       ..lineTo(size.width * .095, size.height * .855)
       ..close();
@@ -10872,70 +10911,6 @@ class _OkeySalonCizici extends CustomPainter {
 
 /// Masanın dış ahşap çerçevesinde dolaşan, ileride gerçek kampanya verisiyle
 /// değiştirilebilecek sponsor şeridi.
-/// Masanın üst rayındaki "SPONSOR ALANI": gerçek AdMob afişi (320×50) burada
-/// gösterilir. Reklam yüklenene kadar ya da yüklenemezse rayla aynı renkte
-/// sponsor panosu görünür; masa düzeni boşluk bırakmış görünmez.
-class _MasaReklamYuvasi extends StatelessWidget {
-  const _MasaReklamYuvasi();
-
-  /// Reklam (320×50) + çevresindeki ray kalınlığı.
-  static const double genislik = 336;
-  static const double yukseklik = 58;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: genislik,
-      height: yukseklik,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xff8759d6), Color(0xff401c8d), Color(0xff261553)],
-            stops: [0, .48, 1],
-          ),
-          borderRadius: const BorderRadius.vertical(
-            bottom: Radius.circular(10),
-            top: Radius.circular(4),
-          ),
-          border: Border.all(color: const Color(0xffffd47b), width: 1.6),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x99000000),
-              blurRadius: 7,
-              offset: Offset(0, 3),
-            ),
-          ],
-        ),
-        child: const Center(
-          child: SizedBox(
-            width: 320,
-            height: 50,
-            child: Stack(
-              children: [
-                // Reklam yüklenene kadar ya da yüklenemezse görünen yazı.
-                Center(
-                  child: Text(
-                    'SPONSOR ALANI  •  REKLAM',
-                    style: TextStyle(
-                      color: Color(0xffffdd83),
-                      fontSize: 11,
-                      letterSpacing: .6,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                ),
-                Center(child: ReklamAfisi()),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _MasaCerceveReklamSeridi extends StatefulWidget {
   const _MasaCerceveReklamSeridi({required this.compact});
 
@@ -11043,32 +11018,33 @@ class _MasaCerceveReklamCizici extends CustomPainter {
     // Reklam yüzeyi ahşap rayın üst ve iki yan parçasını tamamen kaplar.
     // Üç ayrı ince şerit yerine köşelerde kopmayan tek bir U biçimli yüzey
     // çizildiği için reklam masanın çerçevesiyle bütün görünür.
+    final ray = masaUstRayi(size);
     final sol = Path()
       ..moveTo(size.width * .025, size.height * .952)
-      ..lineTo(size.width * .105, size.height * .035)
-      ..lineTo(size.width * .155, size.height * .118)
+      ..lineTo(size.width * .105, size.height * ray.dis)
+      ..lineTo(size.width * .155, size.height * ray.ic)
       ..lineTo(size.width * .095, size.height * .855)
       ..close();
     final sag = Path()
-      ..moveTo(size.width * .895, size.height * .035)
+      ..moveTo(size.width * .895, size.height * ray.dis)
       ..lineTo(size.width * .975, size.height * .952)
       ..lineTo(size.width * .905, size.height * .855)
-      ..lineTo(size.width * .845, size.height * .118)
+      ..lineTo(size.width * .845, size.height * ray.ic)
       ..close();
     final ust = Path()
-      ..moveTo(size.width * .105, size.height * .035)
-      ..lineTo(size.width * .895, size.height * .035)
-      ..lineTo(size.width * .845, size.height * .118)
-      ..lineTo(size.width * .155, size.height * .118)
+      ..moveTo(size.width * .105, size.height * ray.dis)
+      ..lineTo(size.width * .895, size.height * ray.dis)
+      ..lineTo(size.width * .845, size.height * ray.ic)
+      ..lineTo(size.width * .155, size.height * ray.ic)
       ..close();
     final butunReklamYuzu = Path()
       ..moveTo(size.width * .025, size.height * .952)
-      ..lineTo(size.width * .105, size.height * .035)
-      ..lineTo(size.width * .895, size.height * .035)
+      ..lineTo(size.width * .105, size.height * ray.dis)
+      ..lineTo(size.width * .895, size.height * ray.dis)
       ..lineTo(size.width * .975, size.height * .952)
       ..lineTo(size.width * .905, size.height * .855)
-      ..lineTo(size.width * .845, size.height * .118)
-      ..lineTo(size.width * .155, size.height * .118)
+      ..lineTo(size.width * .845, size.height * ray.ic)
+      ..lineTo(size.width * .155, size.height * ray.ic)
       ..lineTo(size.width * .095, size.height * .855)
       ..close();
     _panelCiz(canvas, butunReklamYuzu);
@@ -11087,7 +11063,7 @@ class _MasaCerceveReklamCizici extends CustomPainter {
     canvas.clipPath(ust);
     _yatayYazi(
       canvas,
-      size.height * .077,
+      size.height * (ray.dis + ray.ic) / 2,
       size.width * .105,
       size.width * .895,
       false,
@@ -11114,7 +11090,7 @@ class _MasaCerceveReklamCizici extends CustomPainter {
   TextPainter _yazi() {
     return TextPainter(
       text: TextSpan(
-        text: ' SPONSOR ALANI  •  REKLAM  • ',
+        text: ' ATLAS MASASI  •  KPSS  • ',
         style: TextStyle(
           color: const Color(0xffffdd83),
           fontSize: compact ? 7.5 : 10.5,
@@ -11162,8 +11138,8 @@ class _KeceKesici extends CustomClipper<Path> {
 
   @override
   Path getClip(Size size) => Path()
-    ..moveTo(size.width * .155, size.height * .118)
-    ..lineTo(size.width * .845, size.height * .118)
+    ..moveTo(size.width * .155, size.height * masaUstRayi(size).ic)
+    ..lineTo(size.width * .845, size.height * masaUstRayi(size).ic)
     ..lineTo(size.width * .905, size.height * .855)
     ..lineTo(size.width * .095, size.height * .855)
     ..close();

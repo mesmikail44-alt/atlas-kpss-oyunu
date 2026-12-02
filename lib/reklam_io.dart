@@ -9,31 +9,81 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 /// (release) derlemesinde gerçek birim kullanılır; geliştirme sırasında
 /// Google'ın deneme birimi gösterilir ki kendi tıklamalarımız hesaba geçersiz
 /// trafik olarak yazılmasın. Uygulama kimliği AndroidManifest.xml içindedir.
-const String _gecisBirimi = kReleaseMode
+/// Telefonda release denemesi için `--dart-define=DENEME_REKLAM=true` ile
+/// derlenirse yine deneme birimleri kullanılır.
+const bool _gercekReklam =
+    kReleaseMode && !bool.fromEnvironment('DENEME_REKLAM');
+
+const String _gecisBirimi = _gercekReklam
     ? 'ca-app-pub-5399041518311094/8371938201'
     : 'ca-app-pub-3940256099942544/1033173712';
 
-/// İki geçiş reklamı arasındaki en kısa süre. Daha sık gösterim AdMob
-/// politikasına aykırı sayılıp hesabın kısıtlanmasına yol açabilir.
-const Duration _enKisaAralik = Duration(seconds: 40);
+/// İki geçiş reklamı arasındaki en kısa süre. Geçiş reklamı yalnız doğal
+/// duraklarda (masaya giriş/çıkış, el sonu, maç sonu) gösterilir; bundan
+/// daha sık gösterim AdMob politikasına aykırı sayılıp hesabın
+/// kısıtlanmasına yol açabilir.
+const Duration _enKisaAralik = Duration(seconds: 30);
 
 InterstitialAd? _hazirReklam;
 bool _yukleniyor = false;
 bool _baslatildi = false;
+bool _onayIstendi = false;
 bool _gosteriliyor = false;
 DateTime? _sonGosterim;
 
 bool get _destekleniyor => Platform.isAndroid || Platform.isIOS;
 
+/// Reklamları başlatır. Önce Google'ın onay (UMP / GDPR) adımı çalışır:
+/// AB/İngiltere'deki oyunculara AdMob'da hazırlanan gizlilik mesajı
+/// gösterilir; Türkiye gibi onay gerekmeyen yerlerde hiçbir şey görünmez.
+/// Reklam isteği yalnız onay alınabildiyse (canRequestAds) yapılır.
 void reklamlariBaslat() {
-  if (!_destekleniyor || _baslatildi) return;
-  _baslatildi = true;
-  unawaited(
-    MobileAds.instance.initialize().then((_) {
-      _yukle();
-      _odulluYukle();
-    }).catchError((_) {}),
+  if (!_destekleniyor || _onayIstendi) return;
+  _onayIstendi = true;
+  ConsentInformation.instance.requestConsentInfoUpdate(
+    ConsentRequestParameters(),
+    () async {
+      await ConsentForm.loadAndShowConsentFormIfRequired((_) {});
+      await _izinVarsaBaslat();
+    },
+    (_) => unawaited(_izinVarsaBaslat()),
   );
+}
+
+Future<void> _izinVarsaBaslat() async {
+  if (_baslatildi) return;
+  try {
+    if (!await ConsentInformation.instance.canRequestAds()) return;
+    _baslatildi = true;
+    await MobileAds.instance.initialize();
+    _yukle();
+    _odulluYukle();
+    _afisBekleyenler
+      ..forEach((f) => f())
+      ..clear();
+  } catch (_) {}
+}
+
+/// Afişler, reklam sistemi başlamadan oluşturulursa başlayınca yüklenir.
+final List<void Function()> _afisBekleyenler = [];
+
+/// AB'deki oyuncunun reklam onayını sonradan değiştirebilmesi gerekiyorsa
+/// `true` (Ayarlar'da "Gizlilik seçenekleri" düğmesi gösterilir).
+Future<bool> gizlilikSecenekleriGerekli() async {
+  if (!_destekleniyor) return false;
+  try {
+    return await ConsentInformation.instance
+            .getPrivacyOptionsRequirementStatus() ==
+        PrivacyOptionsRequirementStatus.required;
+  } catch (_) {
+    return false;
+  }
+}
+
+Future<void> gizlilikSecenekleriniGoster() async {
+  if (!_destekleniyor) return;
+  await ConsentForm.showPrivacyOptionsForm((_) {});
+  await _izinVarsaBaslat();
 }
 
 void _yukle() {
@@ -94,7 +144,7 @@ Future<void> gecisReklamiGoster() async {
 // ---------------------------------------------------------------------------
 // Ödüllü reklam: oyuncu isteyerek izler, sonunda Atlas Jetonu kazanır.
 
-const String _odulluBirim = kReleaseMode
+const String _odulluBirim = _gercekReklam
     ? 'ca-app-pub-5399041518311094/4205075445'
     : 'ca-app-pub-3940256099942544/5224354917';
 
@@ -158,12 +208,17 @@ Future<bool?> odulluReklamGoster() async {
 // ---------------------------------------------------------------------------
 // Afiş (banner) reklamı: salonun altında sabit şerit.
 
-const String _afisBirimi = kReleaseMode
+const String _afisBirimi = _gercekReklam
     ? 'ca-app-pub-5399041518311094/6652109535'
     : 'ca-app-pub-3940256099942544/6300978111';
 
+/// Standart AdMob afişi. [boyut] verilmezse 320×50; masada geniş ekranlarda
+/// 468×60 ya da 728×90 kullanılır. Afiş yerinde sabit durur (kaydırma,
+/// döndürme, üstüne çizim AdMob kurallarına aykırıdır).
 class ReklamAfisi extends StatefulWidget {
-  const ReklamAfisi({super.key});
+  const ReklamAfisi({super.key, this.boyut});
+
+  final Size? boyut;
 
   @override
   State<ReklamAfisi> createState() => _ReklamAfisiState();
@@ -177,10 +232,22 @@ class _ReklamAfisiState extends State<ReklamAfisi> {
   void initState() {
     super.initState();
     if (!_destekleniyor) return;
-    if (!_baslatildi) reklamlariBaslat();
+    if (_baslatildi) {
+      _olustur();
+    } else {
+      reklamlariBaslat();
+      _afisBekleyenler.add(_olustur);
+    }
+  }
+
+  void _olustur() {
+    if (!mounted || _afis != null) return;
+    final b = widget.boyut;
     _afis = BannerAd(
       adUnitId: _afisBirimi,
-      size: AdSize.banner,
+      size: b == null
+          ? AdSize.banner
+          : AdSize(width: b.width.round(), height: b.height.round()),
       request: const AdRequest(),
       listener: BannerAdListener(
         onAdLoaded: (_) {
@@ -196,6 +263,7 @@ class _ReklamAfisiState extends State<ReklamAfisi> {
 
   @override
   void dispose() {
+    _afisBekleyenler.remove(_olustur);
     _afis?.dispose();
     super.dispose();
   }
