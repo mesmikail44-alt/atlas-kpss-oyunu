@@ -13,6 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 import 'ag_baglanti.dart';
+import 'guncelleme.dart';
 import 'reklam.dart';
 
 part 'ayarlar.dart';
@@ -35,6 +36,11 @@ Future<void> main() async {
   // Harita ve çevrimiçi bağlantı açılış ekranında hazırlanır.
   reklamlariBaslat();
   runApp(const KpssPusula());
+  // İlk kare çizildikten sonra Play'de yeni sürüm var mı bakılır; varsa
+  // güncelleme ekranı kendiliğinden açılır.
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(guncellemeyiDenetle());
+  });
 }
 
 class KpssPusula extends StatelessWidget {

@@ -55,6 +55,11 @@ android {
             } else {
                 signingConfigs.getByName("debug")
             }
+            // WorkManager/Room sınıflarını R8'den korur (bkz. proguard-rules.pro).
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
 }

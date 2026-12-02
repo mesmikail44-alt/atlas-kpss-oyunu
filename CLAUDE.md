@@ -45,6 +45,21 @@ Bu dosya, projeyi devralan Claude oturumu için yazıldı. Önce bunu, sonra
 
 ## Yapılan değişiklikler (sondan başa)
 
+**2026-12-02 — 1.1.5 (sürüm kodu 54): açılışta çökme düzeltmesi + otomatik güncelleme**
+- 1.1.4 Play'den güncellenince açılır açılmaz kapanıyordu. Telefonun logcat'i:
+  `Unable to get provider androidx.startup.InitializationProvider` →
+  `Failed to create an instance of androidx.work.impl.WorkDatabase`. AdMob (play-services-ads 25.5)
+  WorkManager 2.7 + Room 2.2.5 getiriyor; Room `WorkDatabase_Impl`'i yansımayla oluşturuyor,
+  R8 (AGP 9, tam mod) bu sınıfın boş kurucusunu silmişti.
+- Çözüm: `android/app/proguard-rules.pro` (Room/WorkManager/startup sınıflarını korur) ve
+  `build.gradle.kts` release'de `proguardFiles(...)`. **Bu dosyayı silme / kuralları kaldırma.**
+- Doğrulama: release APK `.deneme` paket adıyla telefona (Galaxy S24 Ultra) kuruldu; salon ve
+  masa açıldı, çökme yok; sonra kaldırıldı. `mapping/usage.txt`'te WorkDatabase_Impl artık silinmiyor.
+- Otomatik güncelleme: `lib/guncelleme*.dart` (`in_app_update` 5.0). `main()` içinde ilk kareden
+  sonra `guncellemeyiDenetle()`; Play'de yeni sürüm varsa tam ekran (immediate) güncelleme açılır.
+  Yalnız Play'den kurulmuş uygulamada çalışır. Bu özellik 1.1.5'ten SONRAKİ sürümlerde görülür.
+- Ders: reklam/yerel kütüphane ekledikten sonra release derlemesini mutlaka gerçek telefonda aç.
+
 **2026-12-02 — 1.1.4 (sürüm kodu 53) Play'de Üretim'e yüklendi ve incelemeye gönderildi**
 - Sürüm adı "1.1.4 - Reklamlar ve masa yenilikleri", %100 kullanıma sunma, tüm ülkeler.
 - Aynı gönderimde: Reklam beyanı, Reklam kimliği beyanı, Veri güvenliği güncellemesi ve
@@ -125,8 +140,8 @@ ses efektleri, açık/koyu tema, kalıcı jeton bakiyesi.
 
 ## Derleme ve yayın
 
-- `flutter pub get`, `flutter run`. Sürüm `pubspec.yaml`'da: şu an `1.1.4+53`;
-  sıradaki yayın `1.1.5+54` olmalı (Play'de kullanılmış kodlar: 41, 44–46, 50–53).
+- `flutter pub get`, `flutter run`. Sürüm `pubspec.yaml`'da: şu an `1.1.5+54`;
+  sıradaki yayın `1.1.6+55` olmalı (Play'de kullanılmış kodlar: 41, 44–46, 50–54).
 - AAB: `flutter build appbundle --release` (gerçek imza anahtarı `android/`'da olmalı).
 - Play Console: uygulama "Atlas Masası", yayın kanalı "Üretim" (1.1.4 ile).
 - `flutter analyze lib` ~140 uyarı verir (eski, kullanılmayan kod); hata olmamalı.
