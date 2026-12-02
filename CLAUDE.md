@@ -45,6 +45,13 @@ Bu dosya, projeyi devralan Claude oturumu için yazıldı. Önce bunu, sonra
 
 ## Yapılan değişiklikler (sondan başa)
 
+**2026-12-02 — 1.1.4 (sürüm kodu 53) Play'de Üretim'e yüklendi ve incelemeye gönderildi**
+- Sürüm adı "1.1.4 - Reklamlar ve masa yenilikleri", %100 kullanıma sunma, tüm ülkeler.
+- Aynı gönderimde: Reklam beyanı, Reklam kimliği beyanı, Veri güvenliği güncellemesi ve
+  (kullanıcı onayıyla) Açık test kanalının devam ettirilmesi.
+- Eski etkin derlemelerdeki AD_ID izni uyarısı "bu sürümde yoksayıldı"; 53 numaralı derlemede
+  `com.google.android.gms.permission.AD_ID` var.
+
 **2026-12-02 — Masa çevresine reklam + Play Console reklam beyanları**
 - Masa ekranında üst ray ortada kalınlaştırıldı (336×58 pano, `_MasaReklamYuvasi`) ve içine gerçek
   AdMob afişi (320×50, birim `Banner_Masa` …/6652109535) kondu; kayan "SPONSOR ALANI" yazısı
@@ -57,12 +64,11 @@ Bu dosya, projeyi devralan Claude oturumu için yazıldı. Önce bunu, sonra
   gerçek reklam konamaz (AdMob en az 320×50 düz dikdörtgen ister, küçültme/döndürme yasak);
   onlar süs olarak duruyor.
 - Web önizlemede (900×420 ve 800×360) yerleşim kontrol edildi; telefonda gerçek reklamla denenmedi.
-- Play Console (Uygulama içeriği) kaydedildi, **incelemeye gönderilmedi**:
+- Play Console (Uygulama içeriği) beyanları (1.1.4 ile birlikte incelemeye gönderildi):
   Reklamlar = "Evet, reklam içeriyor"; Reklam kimliği = Evet, amaç "Reklam veya pazarlama";
   Veri güvenliği'ne AdMob verileri eklendi (Yaklaşık konum, Uygulama işlemleri,
   Kilitlenme günlükleri, Teşhisler, Cihaz veya diğer kimlikler — toplanıyor ve paylaşılıyor,
   zorunlu, amaç: Analiz / Reklam veya pazarlama / Sahtekarlığı önleme).
-  Bu beyanlar reklamlı 1.1.4 sürümüyle birlikte Yayın özeti'nden incelemeye gönderilmeli.
 - AdMob tarafında kalan: uygulama Play'de yayında olduğu için AdMob'da "Uygulama
   mağazasına bağla" yapılmalı; app-ads.txt için geliştirici web sitesi gerekir (yok).
 
@@ -119,16 +125,16 @@ ses efektleri, açık/koyu tema, kalıcı jeton bakiyesi.
 
 ## Derleme ve yayın
 
-- `flutter pub get`, `flutter run`. Sürüm `pubspec.yaml`'da: şu an `1.1.3+52`;
-  sıradaki yayın `1.1.4+53` olmalı (Play'de kullanılmış kodlar: 41, 44–46, 50, 51, 52).
+- `flutter pub get`, `flutter run`. Sürüm `pubspec.yaml`'da: şu an `1.1.4+53`;
+  sıradaki yayın `1.1.5+54` olmalı (Play'de kullanılmış kodlar: 41, 44–46, 50–53).
 - AAB: `flutter build appbundle --release` (gerçek imza anahtarı `android/`'da olmalı).
-- Play Console: uygulama "Atlas Masası", kanal "Kapalı test - Alpha".
+- Play Console: uygulama "Atlas Masası", yayın kanalı "Üretim" (1.1.4 ile).
 - `flutter analyze lib` ~140 uyarı verir (eski, kullanılmayan kod); hata olmamalı.
 
 ## Açık işler
 
 1. Mobil veri düzeltmesini telefonda hücresel veriyle dene.
 2. Reklamları telefonda dene (debug'da deneme reklamları çıkmalı).
-3. Play Console beyanları kaydedildi; 1.1.4 ile birlikte incelemeye gönderilmeli.
-4. 1.1.4+53 sürümünü hazırla; yüklemeyi kullanıcı onaylarsa yap.
+3. 1.1.4 incelemesinin sonucunu Play Console'da takip et.
+4. AdMob panelinde uygulamayı Play mağazasına bağla ("Uygulama mağazasına bağla").
 5. Masa üstündeki afişi gerçek telefonda kontrol et (yerleşim, yanlış tıklama riski).
