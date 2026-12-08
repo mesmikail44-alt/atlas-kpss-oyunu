@@ -458,7 +458,7 @@ class AyarlarPenceresi extends StatelessWidget {
                     ButtonSegment(
                       value: ThemeMode.light,
                       icon: Icon(Icons.light_mode_rounded),
-                      label: Text('Açık'),
+                      label: Text('Açık', en: 'Light'),
                     ),
                     ButtonSegment(
                       value: ThemeMode.system,
@@ -470,6 +470,41 @@ class AyarlarPenceresi extends StatelessWidget {
                   onSelectionChanged: (secim) {
                     SesEfektleri.cal(Ses.dokunma);
                     unawaited(temayiAyarla(secim.first));
+                  },
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'Dil / Language',
+                en: 'Language / Dil',
+                style: TextStyle(color: r.yazi, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 8),
+              ValueListenableBuilder<UygulamaDili>(
+                valueListenable: uygulamaDili,
+                builder: (context, dil, _) => SegmentedButton<UygulamaDili>(
+                  showSelectedIcon: false,
+                  style: SegmentedButton.styleFrom(
+                    backgroundColor: r.yuzey,
+                    foregroundColor: r.yazi,
+                    selectedBackgroundColor: r.vurgu,
+                    selectedForegroundColor: r.vurguYazi,
+                    side: BorderSide(color: r.kenar),
+                  ),
+                  segments: const [
+                    ButtonSegment(
+                      value: UygulamaDili.tr,
+                      label: Text('Türkçe', en: 'Türkçe'),
+                    ),
+                    ButtonSegment(
+                      value: UygulamaDili.en,
+                      label: Text('English', en: 'English'),
+                    ),
+                  ],
+                  selected: {dil},
+                  onSelectionChanged: (secim) {
+                    SesEfektleri.cal(Ses.dokunma);
+                    unawaited(diliAyarla(secim.first));
                   },
                 ),
               ),
@@ -522,7 +557,7 @@ class _AyarlarDugmesi extends StatelessWidget {
       color: r.yuzey,
       shape: CircleBorder(side: BorderSide(color: r.kenar)),
       child: IconButton(
-        tooltip: 'Ayarlar',
+        tooltip: ceviri('Ayarlar'),
         onPressed: () => AyarlarPenceresi.ac(context),
         icon: Icon(Icons.settings_rounded, color: r.yazi),
       ),
@@ -546,7 +581,7 @@ class _KonuSecici extends StatelessWidget {
       builder: (context, secili, _) {
         final etiket = secili ?? 'Tüm konular';
         return PopupMenuButton<String>(
-          tooltip: 'Konu seç',
+          tooltip: ceviri('Konu seç'),
           color: r.zemin,
           position: PopupMenuPosition.under,
           constraints: const BoxConstraints(minWidth: 230, maxHeight: 340),

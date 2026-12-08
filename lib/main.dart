@@ -6,7 +6,8 @@ import 'dart:ui' as ui;
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:flutter/widgets.dart' as flutter_metin show Text;
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -18,6 +19,8 @@ import 'reklam.dart';
 
 part 'ayarlar.dart';
 part 'ders_sorulari.dart';
+part 'dil.dart';
+part 'yds_sorulari.dart';
 
 bool firebaseHazir = false;
 String? firebaseBaslatmaSorunu;
@@ -75,13 +78,15 @@ class KpssPusula extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<ThemeMode>(
     valueListenable: temaModu,
-    builder: (context, mod, _) => MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'Atlas Masası Okey',
-      theme: _tema(Brightness.light),
-      darkTheme: _tema(Brightness.dark),
-      themeMode: mod,
-      home: const AcilisEkrani(),
+    builder: (context, mod, _) => DilKapsami(
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        title: 'Atlas Masası Okey',
+        theme: _tema(Brightness.light),
+        darkTheme: _tema(Brightness.dark),
+        themeMode: mod,
+        home: const AcilisEkrani(),
+      ),
     ),
   );
 }
@@ -423,6 +428,7 @@ List<HaritaOgesi> haritaOgeleriniBul(String metin) {
 /// Soru gösterilirken metinde geçen yerler kabartılır; cevabı ele veren yer
 /// (cevapta da geçen) vurgulanmaz.
 List<HaritaOgesi> soruVurgulari(GeoCard soru) {
+  if (soru.ders == Ders.yds) return const [];
   final cevapta = haritaOgeleriniBul(soru.cevap).toSet();
   return [
     for (final oge in haritaOgeleriniBul(soru.soru))
@@ -433,6 +439,7 @@ List<HaritaOgesi> soruVurgulari(GeoCard soru) {
 /// Doğru cevap gösterilirken önce cevabın kendisi, yoksa soru ve açıklamada
 /// geçen yerler vurgulanır.
 List<HaritaOgesi> cevapVurgulari(GeoCard kart) {
+  if (kart.ders == Ders.yds) return const [];
   final cevap = haritaOgeleriniBul(kart.cevap);
   if (cevap.isNotEmpty) return cevap;
   return haritaOgeleriniBul('${kart.soru} ${kart.aciklama}').take(3).toList();
@@ -1380,7 +1387,8 @@ class _BirakmaAlani extends StatelessWidget {
 Rect masaHaritaKutusu(Size size) => MasaDuzeni(size).harita;
 
 /// KPSS Genel Kültür dersleri. Karma, tüm derslerden dengeli bir deste kurar.
-enum Ders { cografya, tarih, vatandaslik, guncel, karma }
+/// YDS Kelime KPSS dışıdır; Karma desteye katılmaz.
+enum Ders { cografya, tarih, vatandaslik, guncel, yds, karma }
 
 extension DersBilgisi on Ders {
   String get ad => switch (this) {
@@ -1388,6 +1396,7 @@ extension DersBilgisi on Ders {
     Ders.tarih => 'Tarih',
     Ders.vatandaslik => 'Vatandaşlık',
     Ders.guncel => 'Güncel Bilgiler',
+    Ders.yds => 'YDS Kelime',
     Ders.karma => 'Karma',
   };
 
@@ -1396,6 +1405,7 @@ extension DersBilgisi on Ders {
     Ders.tarih => Icons.account_balance_rounded,
     Ders.vatandaslik => Icons.gavel_rounded,
     Ders.guncel => Icons.newspaper_rounded,
+    Ders.yds => Icons.translate_rounded,
     Ders.karma => Icons.shuffle_rounded,
   };
 
@@ -1404,6 +1414,7 @@ extension DersBilgisi on Ders {
     Ders.tarih => const Color(0xffff7a1a),
     Ders.vatandaslik => const Color(0xff2f80ff),
     Ders.guncel => const Color(0xffff3d8b),
+    Ders.yds => const Color(0xff8b5cf6),
     Ders.karma => const Color(0xffffb800),
   };
 }
@@ -1437,6 +1448,7 @@ List<GeoCard> dersHavuzu(Ders ders) => switch (ders) {
   Ders.tarih => tarihSoruHavuzu,
   Ders.vatandaslik => vatandaslikSoruHavuzu,
   Ders.guncel => guncelSoruHavuzu,
+  Ders.yds => ydsSoruHavuzu,
   Ders.karma => tumSoruHavuzu,
 };
 
@@ -1508,6 +1520,7 @@ Future<void> ayarlariYukle() async {
     renk: kayit.getInt('profil_renk') ?? 0,
   );
   _oyunAyarlariniOku(kayit);
+  _dilAyariniOku(kayit);
   _jetonuOku(kayit);
   seciliDers.value = dersAdindan(kayit.getString('secili_ders'));
   final konu = kayit.getString('secili_konu');
@@ -3902,8 +3915,8 @@ class _ProfilDuzenleyiciState extends State<_ProfilDuzenleyici> {
                 maxLength: profilAdiAzamiUzunluk,
                 style: const TextStyle(color: Colors.white),
                 decoration: InputDecoration(
-                  labelText: 'Oyuncu adın',
-                  hintText: 'Örn. Atlas Avcısı',
+                  labelText: ceviri('Oyuncu adın'),
+                  hintText: ceviri('Örn. Atlas Avcısı'),
                   labelStyle: const TextStyle(color: Color(0xffd8c7ad)),
                   hintStyle: const TextStyle(color: Color(0x88d8c7ad)),
                   counterStyle: const TextStyle(color: Color(0xffd8c7ad)),
@@ -4066,7 +4079,7 @@ class _ReklamIzleDugmesi extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Tooltip(
-      message: 'Reklam izle, $reklamJetonOdulu Atlas Jetonu kazan',
+      message: ceviri('Reklam izle, $reklamJetonOdulu Atlas Jetonu kazan'),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -4477,8 +4490,9 @@ class _OdaOlusturEkraniState extends State<_OdaOlusturEkrani> {
                                   fontWeight: FontWeight.w800,
                                 ),
                                 decoration: InputDecoration(
-                                  hintText:
-                                      'Odanın adını yaz (örn. KPSS Ege grubu)',
+                                  hintText: ceviri(
+                                    'Odanın adını yaz (örn. KPSS Ege grubu)',
+                                  ),
                                   hintStyle: const TextStyle(
                                     color: Color(0xb3ffffff),
                                   ),
@@ -4841,9 +4855,9 @@ class _OnlineOdalarBolumuState extends State<_OnlineOdalarBolumu> {
           controller: denetleyici,
           textCapitalization: TextCapitalization.characters,
           maxLength: 6,
-          decoration: const InputDecoration(
-            labelText: 'Oda kodu',
-            hintText: 'Örn. ATLAS7',
+          decoration: InputDecoration(
+            labelText: ceviri('Oda kodu'),
+            hintText: ceviri('Örn. ATLAS7'),
           ),
         ),
         actions: [
@@ -5262,6 +5276,9 @@ class _BosOdaDurumu extends StatelessWidget {
 GeoCard? kartIdIleBul(String? id) {
   if (id == null) return null;
   for (final kart in tumSoruHavuzu) {
+    if (kart.id == id) return kart;
+  }
+  for (final kart in ydsSoruHavuzu) {
     if (kart.id == id) return kart;
   }
   return null;
@@ -8830,6 +8847,8 @@ class _SiganMetin extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, sinirlar) {
+      DilKapsami.izle(context);
+      final metin = ceviri(this.metin);
       var boyut = enBuyuk;
       while (boyut > enKucuk) {
         final olcum = TextPainter(
@@ -10889,7 +10908,7 @@ class _OkeySalonCizici extends CustomPainter {
   void _denizYazisi(Canvas canvas, String metin, Offset merkez, double boy) {
     final yazi = TextPainter(
       text: TextSpan(
-        text: metin,
+        text: ceviri(metin),
         style: TextStyle(
           color: const Color(0xffbff5ef).withValues(alpha: .42),
           fontSize: boy,
@@ -11090,7 +11109,7 @@ class _MasaCerceveReklamCizici extends CustomPainter {
   TextPainter _yazi() {
     return TextPainter(
       text: TextSpan(
-        text: ' ATLAS MASASI  •  KPSS  • ',
+        text: ceviri(' ATLAS MASASI  •  KPSS  • '),
         style: TextStyle(
           color: const Color(0xffffdd83),
           fontSize: compact ? 7.5 : 10.5,

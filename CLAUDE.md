@@ -20,7 +20,8 @@ Bu dosya, projeyi devralan Claude oturumu için yazıldı. Önce bunu, sonra
   uygulama adı "Atlas Masası".
 - Okey mantığı: oyuncular soru cevaplayarak taş toplar; 10 doğru taşla
   **ELİNİ AÇ** yapılır. Bilgisayara karşı (yerel) ve çevrimiçi (4 kişilik oda) modları var.
-- Dersler: Coğrafya, Tarih, Vatandaşlık, Güncel, Karma (`lib/ders_sorulari.dart`).
+- Dersler: Coğrafya, Tarih, Vatandaşlık, Güncel, Karma (`lib/ders_sorulari.dart`), YDS Kelime (`lib/yds_sorulari.dart`).
+- Arayüz dili Türkçe/İngilizce (`lib/dil.dart`).
 
 ## Dosya haritası
 
@@ -44,6 +45,22 @@ Bu dosya, projeyi devralan Claude oturumu için yazıldı. Önce bunu, sonra
 - Firebase'den Cloudflare'e taşındı; Firebase artık kullanılmıyor.
 
 ## Yapılan değişiklikler (sondan başa)
+
+**2026-12-08 — 1.1.7 (sürüm kodu 56): İngilizce arayüz + YDS Kelime dersi** (telefonda henüz denenmedi)
+- `lib/dil.dart`: kendi `Text` sınıfımız Flutter'ınkinin yerine geçer (`main.dart` material'ı
+  `hide Text` ile alır, gerçeği `flutter_metin.Text`). Kodda metinler Türkçe yazılmaya devam eder;
+  dil İngilizce ise çizilirken `ceviri()` ile `_ingilizce` sözlüğünden ya da `_kaliplar`
+  listesinden ({} metin, {#} sayı) karşılığı bulunur. Bulunmazsa Türkçe kalır (KPSS soruları
+  bilerek Türkçe). Aynı kelimenin farklı anlamı için `Text('Açık', en: 'Light')`.
+  `TextField` ipuçları, `tooltip` ve `CustomPainter` yazıları `ceviri()` ile sarıldı.
+  **Yeni arayüz metni eklerken İngilizcesini `dil.dart`'a eklemeyi unutma.**
+- Dil ayarı: Ayarlar → "Dil / Language" (`ayar_dil`). İlk açılışta telefon dili Türkçe değilse İngilizce.
+  `DilKapsami` (InheritedNotifier) dil değişince bütün yazıları yeniden çizer.
+- `lib/yds_sorulari.dart`: `Ders.yds` ("YDS Kelime"), 180 kelime, 5 konu (Fiiller, Sıfatlar,
+  İsimler, Bağlaçlar ve Zarflar, Phrasal Verbs). Çift sıradaki kelime İngilizce→Türkçe, tek
+  sıradaki Türkçe→İngilizce sorulur. Karma'ya katılmaz; haritada vurgu yapmaz.
+  `kartIdIleBul` YDS havuzunda da arar. Eski sürümdeki oyuncu YDS odasına girerse kartları bulamaz.
+- Bu oturumda Flutter SDK indirilemedi; `flutter analyze` çalıştırılamadı. İlk derlemede kontrol et.
 
 **2026-12-02 — 1.1.6 (sürüm kodu 55): masa çerçevesine gerçek afiş, sık geçiş reklamı, AB onayı**
 - Üst raydaki ayrı reklam kutusu (`_MasaReklamYuvasi`) kaldırıldı. Masanın üst rayı dışa
@@ -162,8 +179,8 @@ ses efektleri, açık/koyu tema, kalıcı jeton bakiyesi.
 
 ## Derleme ve yayın
 
-- `flutter pub get`, `flutter run`. Sürüm `pubspec.yaml`'da: şu an `1.1.6+55`;
-  sıradaki yayın `1.1.7+56` olmalı (Play'de kullanılmış kodlar: 41, 44–46, 50–54; 55 Play'e
+- `flutter pub get`, `flutter run`. Sürüm `pubspec.yaml`'da: şu an `1.1.7+56`;
+  sıradaki yayın `1.1.8+57` olmalı (Play'de kullanılmış kodlar: 41, 44–46, 50–54; 55 Play'e
   yüklenince ekle).
 - AAB: `flutter build appbundle --release` (gerçek imza anahtarı `android/`'da olmalı).
 - Play Console: uygulama "Atlas Masası", yayın kanalı "Üretim" (1.1.4 ile).
