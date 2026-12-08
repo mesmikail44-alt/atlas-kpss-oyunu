@@ -56,7 +56,7 @@ Bu dosya, projeyi devralan Claude oturumu için yazıldı. Önce bunu, sonra
   **Yeni arayüz metni eklerken İngilizcesini `dil.dart`'a eklemeyi unutma.**
 - Dil ayarı: Ayarlar → "Dil / Language" (`ayar_dil`). İlk açılışta telefon dili Türkçe değilse İngilizce.
   `DilKapsami` (InheritedNotifier) dil değişince bütün yazıları yeniden çizer.
-- `lib/yds_sorulari.dart`: `Ders.yds` ("YDS Kelime"), 180 kelime, 5 konu (Fiiller, Sıfatlar,
+- `lib/yds_sorulari.dart`: `Ders.yds` ("YDS Kelime"), 500 kelime (fiil 130, sıfat 120, isim 120, bağlaç/zarf 60, phrasal 70), 5 konu (Fiiller, Sıfatlar,
   İsimler, Bağlaçlar ve Zarflar, Phrasal Verbs). Çift sıradaki kelime İngilizce→Türkçe, tek
   sıradaki Türkçe→İngilizce sorulur. Karma'ya katılmaz; haritada vurgu yapmaz.
   `kartIdIleBul` YDS havuzunda da arar. Eski sürümdeki oyuncu YDS odasına girerse kartları bulamaz.
@@ -180,8 +180,11 @@ ses efektleri, açık/koyu tema, kalıcı jeton bakiyesi.
 ## Derleme ve yayın
 
 - `flutter pub get`, `flutter run`. Sürüm `pubspec.yaml`'da: şu an `1.1.7+56`;
-  sıradaki yayın `1.1.8+57` olmalı (Play'de kullanılmış kodlar: 41, 44–46, 50–54; 55 Play'e
-  yüklenince ekle).
+  sıradaki yayın `1.1.8+57` olmalı (Play'de kullanılmış kodlar: 41, 44–46, 50–56).
+- 2026-12-08: 1.1.7 (56) "1.1.7 - İngilizce ve YDS Kelime" Üretim'e yüklendi, %100, incelemeye
+  gönderildi. Eski etkin derlemelerdeki AD_ID hatası yine "bu sürümde yoksayıldı" (56'da izin var).
+  Derleme bu bilgisayarda: `outputs/atlas-kpss-oyunu-github` (anahtar `android/`'a kopyalandı),
+  ANDROID_HOME=`f/work/build_android_sdk`, JAVA_HOME=`f/tools/jdk17`, Flutter `f/tools/flutter`.
 - AAB: `flutter build appbundle --release` (gerçek imza anahtarı `android/`'da olmalı).
 - Play Console: uygulama "Atlas Masası", yayın kanalı "Üretim" (1.1.4 ile).
 - `flutter analyze lib` ~140 uyarı verir (eski, kullanılmayan kod); hata olmamalı.
