@@ -3226,7 +3226,7 @@ class _OkeyOyunuKabuguState extends State<OkeyOyunuKabugu> {
           action: kIsWeb
               ? null
               : SnackBarAction(
-                  label: 'REKLAM İZLE +$reklamJetonOdulu',
+                  label: ceviri('REKLAM İZLE +$reklamJetonOdulu'),
                   onPressed: () => reklamlaJetonKazan(context, _jeton),
                 ),
         ),
